@@ -1,65 +1,76 @@
 import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
-import 'package:eatik_app/core/network/session_expired_provider.dart';
 import 'package:eatik_app/features/auth/di/auth_dependencies.dart';
+import 'package:eatik_app/features/auth/domain/entities/auth_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// State: true bila pengguna sudah masuk.
-class AuthNotifier extends AsyncNotifier<bool> {
+/// State: sesi pengguna saat ini, atau null bila belum masuk.
+final authStateProvider = StreamProvider<AuthSession?>((ref) {
+  return ref.watch(observeSessionProvider)();
+});
+
+/// Id pengguna yang sedang masuk (dipakai pada Pertemuan 11).
+final currentUidProvider = Provider<String?>((ref) {
+  return ref.watch(authStateProvider).value?.uid;
+});
+
+/// Aksi autentikasi. Setiap aksi mengembalikan null bila berhasil,
+/// atau Failure bila gagal.
+class AuthController extends Notifier<void> {
   @override
-  Future<bool> build() async {
-    // Sesi berakhir (refresh token gagal): kembali ke halaman masuk.
-    ref.listen(sessionExpiredProvider, (previous, next) {
-      state = const AsyncData(false);
-    });
+  void build() {}
 
-    return ref.watch(checkSessionProvider)();
-  }
-
-  /// Mengembalikan null bila berhasil, atau Failure bila gagal.
   Future<Failure?> masuk({
-    required String username,
+    required String email,
     required String password,
   }) async {
     final hasil = await ref.read(loginProvider)(
-      username: username,
+      email: email,
       password: password,
     );
-
-    switch (hasil) {
-      case Success():
-        state = const AsyncData(true);
-        return null;
-      case Failed(:final failure):
-        return failure;
-    }
+    return _gagal(hasil);
   }
 
   Future<Failure?> daftar({
     required String nama,
-    required String username,
+    required String email,
     required String password,
   }) async {
     final hasil = await ref.read(registerProvider)(
       nama: nama,
-      username: username,
+      email: email,
       password: password,
     );
 
-    switch (hasil) {
-      case Success():
-        return masuk(username: username, password: password);
-      case Failed(:final failure):
-        return failure;
+    // Akun baru langsung dikirimi email verifikasi (hasilnya diabaikan).
+    if (hasil case Success()) {
+      await ref.read(sendEmailVerificationProvider)();
     }
+    return _gagal(hasil);
   }
 
-  Future<void> keluar() async {
-    await ref.read(logoutProvider)();
-    state = const AsyncData(false);
+  Future<Failure?> kirimReset(String email) async {
+    return _gagal(await ref.read(resetPasswordProvider)(email));
+  }
+
+  Future<Failure?> kirimVerifikasi() async {
+    return _gagal(await ref.read(sendEmailVerificationProvider)());
+  }
+
+  Future<void> segarkan() async {
+    await ref.read(refreshSessionProvider)();
+  }
+
+  Future<void> keluar() => ref.read(logoutProvider)();
+
+  Failure? _gagal<T>(Result<T> hasil) {
+    return switch (hasil) {
+      Success() => null,
+      Failed(:final failure) => failure,
+    };
   }
 }
 
-final authProvider = AsyncNotifierProvider<AuthNotifier, bool>(
-  AuthNotifier.new,
+final authControllerProvider = NotifierProvider<AuthController, void>(
+  AuthController.new,
 );

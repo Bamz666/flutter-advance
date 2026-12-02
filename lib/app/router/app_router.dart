@@ -21,7 +21,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // sehingga redirect dievaluasi ulang.
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
-  ref.listen(authProvider, (previous, next) => refresh.value++);
+  ref.listen(authStateProvider, (previous, next) => refresh.value++);
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -115,7 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// Authentication guard: menentukan apakah pengguna perlu dibelokkan.
 /// Mengembalikan null bila tidak perlu.
 String? _redirect(Ref ref, GoRouterState state) {
-  final auth = ref.read(authProvider);
+  final auth = ref.read(authStateProvider);
   final lokasi = state.matchedLocation;
   final diSplash = lokasi == AppPath.splash;
   final diMasuk = lokasi == AppPath.masuk;
@@ -130,7 +130,7 @@ String? _redirect(Ref ref, GoRouterState state) {
     return _lokasi(AppPath.splash, state.uri.toString());
   }
 
-  final sudahMasuk = auth.value ?? false;
+  final sudahMasuk = auth.value != null;
 
   // 2. Belum masuk: paksa ke halaman masuk, titip tujuan awal.
   if (!sudahMasuk) {

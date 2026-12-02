@@ -10,21 +10,24 @@ class Register {
 
   Future<Result<AuthSession>> call({
     required String nama,
-    required String username,
+    required String email,
     required String password,
   }) async {
     final namaBersih = nama.trim();
-    final user = username.trim();
+    final alamat = email.trim();
 
-    if (namaBersih.isEmpty || user.isEmpty) {
-      return const Failed(ValidationFailure('Nama dan username wajib diisi.'));
+    if (namaBersih.isEmpty || alamat.isEmpty) {
+      return const Failed(ValidationFailure('Nama dan email wajib diisi.'));
+    }
+    if (!alamat.contains('@')) {
+      return const Failed(ValidationFailure('Format email tidak valid.'));
     }
     if (password.length < 6) {
       return const Failed(ValidationFailure('Password minimal 6 karakter.'));
     }
     return _repository.register(
       nama: namaBersih,
-      username: user,
+      email: alamat,
       password: password,
     );
   }

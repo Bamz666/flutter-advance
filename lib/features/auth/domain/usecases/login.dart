@@ -9,15 +9,17 @@ class Login {
   final AuthRepository _repository;
 
   Future<Result<AuthSession>> call({
-    required String username,
+    required String email,
     required String password,
   }) async {
-    final user = username.trim();
-    if (user.isEmpty || password.isEmpty) {
-      return const Failed(
-        ValidationFailure('Username dan password wajib diisi.'),
-      );
+    final alamat = email.trim();
+
+    if (alamat.isEmpty || password.isEmpty) {
+      return const Failed(ValidationFailure('Email dan password wajib diisi.'));
     }
-    return _repository.login(username: user, password: password);
+    if (!alamat.contains('@')) {
+      return const Failed(ValidationFailure('Format email tidak valid.'));
+    }
+    return _repository.login(email: alamat, password: password);
   }
 }
