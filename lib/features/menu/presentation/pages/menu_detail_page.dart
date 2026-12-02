@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:eatik_app/core/utils/rupiah_extension.dart';
+import 'package:eatik_app/core/utils/tanggal_extension.dart';
 import 'package:eatik_app/core/widgets/state_message.dart';
 import 'package:eatik_app/features/menu/domain/entities/menu.dart';
 import 'package:eatik_app/features/menu/presentation/menu_labels.dart';
@@ -14,10 +15,40 @@ class MenuDetailPage extends ConsumerWidget {
   const MenuDetailPage({required this.menuId, this.menuAwal, super.key});
 
   /// Dari path parameter: identitas halaman, ada pada deep link.
-  final int menuId;
+  final String menuId;
 
   /// Dari extra: hanya pelengkap, tidak ada pada deep link.
   final Menu? menuAwal;
+
+  Future<void> _catatPenjualan(
+    BuildContext context,
+    WidgetRef ref,
+    Menu menu,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(menuListProvider.notifier)
+        .catatPenjualan(menu.id);
+
+    messenger.showSnackBar(
+      SnackBar(content: Text(failure?.message ?? 'Penjualan dicatat')),
+    );
+  }
+
+  Future<void> _ubahStatus(
+    BuildContext context,
+    WidgetRef ref,
+    Menu menu,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(menuListProvider.notifier)
+        .ubahStatus(menu.id);
+
+    if (failure != null) {
+      messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
 
   Future<void> _hapus(BuildContext context, WidgetRef ref, Menu menu) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -77,6 +108,11 @@ class MenuDetailPage extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final deskripsi = menu.deskripsi;
     final id = menu.id;
+    final terjual = menu.terjual;
+    final dibuat = menu.dibuatPada?.toTanggal();
+    final tombol = ButtonStyle(
+      minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
+    );
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -106,11 +142,34 @@ class MenuDetailPage extends ConsumerWidget {
           Text(deskripsi, style: textTheme.bodyLarge),
         ],
         const SizedBox(height: 16),
+        Text('Terjual: $terjual porsi', style: textTheme.titleSmall),
+        if (dibuat != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Ditambahkan: $dibuat',
+            style: textTheme.bodySmall?.copyWith(color: scheme.outline),
+          ),
+        ],
+        const SizedBox(height: 4),
         Text(
           'ID menu: $id',
           style: textTheme.bodySmall?.copyWith(color: scheme.outline),
         ),
         const SizedBox(height: 24),
+        FilledButton.icon(
+          style: tombol,
+          onPressed: () => unawaited(_catatPenjualan(context, ref, menu)),
+          icon: const Icon(Icons.point_of_sale_rounded),
+          label: const Text('Catat penjualan (+1)'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: tombol,
+          onPressed: () => unawaited(_ubahStatus(context, ref, menu)),
+          icon: const Icon(Icons.swap_horiz_rounded),
+          label: Text(menu.tersedia ? 'Tandai habis' : 'Tandai tersedia'),
+        ),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => unawaited(_hapus(context, ref, menu)),
           icon: const Icon(Icons.delete_outline_rounded),

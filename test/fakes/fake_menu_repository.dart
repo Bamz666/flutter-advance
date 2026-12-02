@@ -23,12 +23,34 @@ class FakeMenuRepository implements MenuRepository {
     String? deskripsi,
   }) {
     return Future.value(
-      Failed(const UnknownFailure('Tidak didukung oleh fake.')),
+      const Failed(UnknownFailure('Tidak didukung oleh fake.')),
     );
   }
 
   @override
-  Future<Result<void>> deleteMenu(int id) {
+  Future<Result<void>> deleteMenu(String id) {
     return Future.value(const Success<void>(null));
+  }
+
+  @override
+  Stream<Result<List<Menu>>> watchMenus({
+    String? nama,
+    KategoriMenu? kategori,
+    int batas = 20,
+  }) {
+    return Stream.value(hasil);
+  }
+
+  @override
+  Future<Result<void>> toggleStatus(String id) => _tidakDidukung();
+
+  @override
+  Future<Result<void>> setAllStatus(StatusMenu status) => _tidakDidukung();
+
+  @override
+  Future<Result<void>> recordSale(String id) => _tidakDidukung();
+
+  Future<Result<void>> _tidakDidukung() async {
+    return const Failed(UnknownFailure('Tidak didukung oleh fake.'));
   }
 }

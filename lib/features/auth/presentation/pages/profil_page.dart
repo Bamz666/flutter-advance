@@ -8,26 +8,58 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class ProfilPage extends ConsumerWidget {
   const ProfilPage({super.key});
 
+  Future<void> _kirimVerifikasi(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(authControllerProvider.notifier)
+        .kirimVerifikasi();
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failure?.message ??
+              'Email verifikasi dikirim. Periksa kotak masuk kamu.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final sesi = ref.watch(authStateProvider).value;
+    final terverifikasi = sesi?.emailTerverifikasi ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Card.outlined(
+          Card.outlined(
             margin: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.dns_outlined),
-                  title: Text('Server'),
-                  subtitle: Text(AppConfig.baseUrl),
+                  leading: const Icon(Icons.person_outline_rounded),
+                  title: Text(sesi?.nama ?? '-'),
+                  subtitle: Text(sesi?.email ?? '-'),
                 ),
-                Divider(height: 1),
+                const Divider(height: 1),
                 ListTile(
+                  leading: Icon(
+                    terverifikasi
+                        ? Icons.verified_rounded
+                        : Icons.mark_email_unread_outlined,
+                    color: terverifikasi ? Colors.green : scheme.error,
+                  ),
+                  title: Text(
+                    terverifikasi
+                        ? 'Email terverifikasi'
+                        : 'Email belum terverifikasi',
+                  ),
+                ),
+                const Divider(height: 1),
+                const ListTile(
                   leading: Icon(Icons.tune_rounded),
                   title: Text('Environment'),
                   subtitle: Text(AppConfig.env),
@@ -35,10 +67,24 @@ class ProfilPage extends ConsumerWidget {
               ],
             ),
           ),
+          if (!terverifikasi) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => unawaited(_kirimVerifikasi(context, ref)),
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Kirim ulang email verifikasi'),
+            ),
+            TextButton(
+              onPressed: () => unawaited(
+                ref.read(authControllerProvider.notifier).segarkan(),
+              ),
+              child: const Text('Saya sudah verifikasi'),
+            ),
+          ],
           const SizedBox(height: 24),
           FilledButton.tonalIcon(
             onPressed: () =>
-                unawaited(ref.read(authProvider.notifier).keluar()),
+                unawaited(ref.read(authControllerProvider.notifier).keluar()),
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Keluar'),
             style: FilledButton.styleFrom(

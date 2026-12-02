@@ -14,14 +14,14 @@ import 'fakes/fake_menu_repository.dart';
 
 const _contoh = [
   Menu(
-    id: 1,
+    id: 'galv2020',
     nama: 'Menu Uji Satu',
     harga: 10000,
     kategori: KategoriMenu.makanan,
     status: StatusMenu.tersedia,
   ),
   Menu(
-    id: 2,
+    id: 'fwfiw3939',
     nama: 'Menu Uji Dua',
     harga: 5000,
     kategori: KategoriMenu.minuman,

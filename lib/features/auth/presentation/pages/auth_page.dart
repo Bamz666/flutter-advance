@@ -14,7 +14,7 @@ class AuthPage extends ConsumerStatefulWidget {
 class _AuthPageState extends ConsumerState<AuthPage> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
-  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _modeDaftar = false;
@@ -25,7 +25,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   @override
   void dispose() {
     _namaController.dispose();
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -56,24 +56,40 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       _pesanError = null;
     });
 
-    final auth = ref.read(authProvider.notifier);
+    final auth = ref.read(authControllerProvider.notifier);
     final failure = _modeDaftar
         ? await auth.daftar(
             nama: _namaController.text,
-            username: _usernameController.text,
+            email: _emailController.text,
             password: _passwordController.text,
           )
         : await auth.masuk(
-            username: _usernameController.text,
+            email: _emailController.text,
             password: _passwordController.text,
           );
 
-    // Bila berhasil, AuthGate mengganti halaman ini dan state sudah dibuang.
+    // Bila berhasil, guard router memindahkan halaman ini dan state dibuang.
     if (!mounted) return;
     setState(() {
       _sedangMengirim = false;
       _pesanError = failure?.message;
     });
+  }
+
+  Future<void> _lupaPassword() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(authControllerProvider.notifier)
+        .kirimReset(_emailController.text);
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failure?.message ??
+              'Tautan pengaturan ulang password dikirim ke email kamu.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -145,12 +161,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       const SizedBox(height: 12),
                     ],
                     TextFormField(
-                      controller: _usernameController,
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       decoration: _dekorasi(
-                        'Username',
-                        Icons.person_outline_rounded,
+                        'Email',
+                        Icons.mail_outline_rounded,
                       ),
                       validator: _wajib,
                     ),
@@ -175,6 +192,16 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       validator: _wajib,
                       onFieldSubmitted: (_) => unawaited(_kirim()),
                     ),
+                    if (!_modeDaftar)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _sedangMengirim
+                              ? null
+                              : () => unawaited(_lupaPassword()),
+                          child: const Text('Lupa password?'),
+                        ),
+                      ),
                     if (pesan != null) ...[
                       const SizedBox(height: 12),
                       Text(

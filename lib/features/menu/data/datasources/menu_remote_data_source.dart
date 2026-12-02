@@ -11,5 +11,5 @@ abstract interface class MenuRemoteDataSource {
     String? deskripsi,
   });
 
-  Future<void> deleteMenu(int id);
+  Future<void> deleteMenu(String id);
 }

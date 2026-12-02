@@ -30,7 +30,7 @@ class MenuModel {
 
   Menu toEntity() {
     return Menu(
-      id: id,
+      id: id.toString(),
       nama: nama,
       harga: harga,
       deskripsi: deskripsi,

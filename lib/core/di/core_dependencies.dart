@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>((ref) {
-  return SecureTokenStorage(FlutterSecureStorage());
+  return SecureTokenStorage(const FlutterSecureStorage());
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) {

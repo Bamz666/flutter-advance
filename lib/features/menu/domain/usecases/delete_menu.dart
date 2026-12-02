@@ -6,5 +6,5 @@ class DeleteMenu {
 
   final MenuRepository _repository;
 
-  Future<Result<void>> call(int id) => _repository.deleteMenu(id);
+  Future<Result<void>> call(String id) => _repository.deleteMenu(id);
 }

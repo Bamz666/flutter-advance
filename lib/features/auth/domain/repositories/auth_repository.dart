@@ -2,19 +2,26 @@ import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/features/auth/domain/entities/auth_session.dart';
 
 abstract interface class AuthRepository {
+  /// Mengeluarkan sesi saat ini, atau null bila belum masuk.
+  Stream<AuthSession?> observeSession();
+
   Future<Result<AuthSession>> register({
     required String nama,
-    required String username,
+    required String email,
     required String password,
   });
 
   Future<Result<AuthSession>> login({
-    required String username,
+    required String email,
     required String password,
   });
 
-  /// Selalu menghapus token lokal, walaupun server tidak terjangkau.
-  Future<void> logout();
+  Future<Result<void>> sendPasswordReset(String email);
 
-  Future<bool> hasSession();
+  Future<Result<void>> sendEmailVerification();
+
+  /// Memuat ulang data pengguna, misalnya setelah email diverifikasi.
+  Future<Result<void>> refreshSession();
+
+  Future<void> logout();
 }

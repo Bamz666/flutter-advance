@@ -120,7 +120,7 @@ class MenuFakeRemoteDataSource implements MenuRemoteDataSource {
   }
 
   @override
-  Future<void> deleteMenu(int id) async {
+  Future<void> deleteMenu(String id) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
   }
 }
