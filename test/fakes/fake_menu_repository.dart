@@ -51,6 +51,6 @@ class FakeMenuRepository implements MenuRepository {
   Future<Result<void>> recordSale(String id) => _tidakDidukung();
 
   Future<Result<void>> _tidakDidukung() async {
-    return Failed(const UnknownFailure('Tidak didukung oleh fake.'));
+    return const Failed(UnknownFailure('Tidak didukung oleh fake.'));
   }
 }

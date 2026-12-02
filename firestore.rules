@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Validasi isi dokumen menu setelah tulisan diterapkan.
+    function validMenu(data) {
+      return data.keys().hasAll(['nama', 'harga', 'kategori', 'status'])
+        && data.nama is string
+        && data.nama.size() > 0
+        && data.nama.size() <= 100
+        && data.harga is number
+        && data.harga > 0
+        && data.kategori in ['makanan', 'minuman']
+        && data.status in ['tersedia', 'habis']
+        && (!('deskripsi' in data) || data.deskripsi is string)
+        && (!('terjual' in data) || (data.terjual is int && data.terjual >= 0))
+        && (!('dibuatPada' in data) || data.dibuatPada is timestamp);
+    }
+
+    // Menu milik masing-masing pengguna.
+    match /users/{uid}/menus/{menuId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validMenu(request.resource.data);
+      allow update: if isOwner(uid) && validMenu(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Selain itu: tolak semuanya.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

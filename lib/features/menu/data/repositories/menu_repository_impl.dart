@@ -67,8 +67,8 @@ class MenuRepositoryImpl implements MenuRepository {
   Future<Result<void>> recordSale(String id) => _tidakDidukung();
 
   Future<Result<void>> _tidakDidukung() async {
-    return Failed(
-      const UnknownFailure('Fitur ini hanya tersedia di Firestore.'),
+    return const Failed(
+      UnknownFailure('Fitur ini hanya tersedia di Firestore.'),
     );
   }
 }
