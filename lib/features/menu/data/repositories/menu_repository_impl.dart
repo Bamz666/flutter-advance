@@ -42,7 +42,7 @@ class MenuRepositoryImpl implements MenuRepository {
   }
 
   @override
-  Future<Result<void>> deleteMenu(int id) {
+  Future<Result<void>> deleteMenu(String id) {
     return safeApiCall(() => _remoteDataSource.deleteMenu(id));
   }
 }

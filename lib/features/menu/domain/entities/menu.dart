@@ -15,7 +15,7 @@ class Menu extends Equatable {
     this.foto,
   });
 
-  final int id;
+  final String id;
   final String nama;
   final double harga;
   final String? deskripsi;

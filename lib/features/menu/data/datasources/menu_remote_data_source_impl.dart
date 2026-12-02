@@ -19,7 +19,7 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
       '/menu',
       queryParameters: {
         if (nama != null && nama.isNotEmpty) 'nama': nama,
-        if (kategori != null) 'kategori': kategori,
+        'kategori': ?kategori,
       },
       cancelToken: token,
     );
@@ -42,8 +42,8 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
       'nama': nama,
       'harga': harga,
       'kategori': kategori,
-      if (deskripsi != null) 'deskripsi': deskripsi,
-      if (status != null) 'status': status,
+      'deskripsi': ?deskripsi,
+      'status': ?status,
     });
 
     final response = await _api.post<Map<String, dynamic>>('/menu', data: form);
@@ -54,7 +54,7 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
   }
 
   @override
-  Future<void> deleteMenu(int id) async {
+  Future<void> deleteMenu(String id) async {
     await _api.delete<void>('/menu/$id');
   }
 }

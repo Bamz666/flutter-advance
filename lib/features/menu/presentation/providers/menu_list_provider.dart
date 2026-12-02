@@ -49,7 +49,7 @@ class MenuListNotifier extends AsyncNotifier<List<Menu>> {
     return _setelahAksi(hasil);
   }
 
-  Future<Failure?> hapus(int id) async {
+  Future<Failure?> hapus(String id) async {
     final hasil = await ref.read(deleteMenuProvider)(id);
     return _setelahAksi(hasil);
   }

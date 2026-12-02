@@ -70,10 +70,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     name: AppRoute.menuDetail,
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) {
-                      final id = int.tryParse(state.pathParameters['id'] ?? '');
-                      if (id == null) {
+                      final id = state.pathParameters['id'];
+                      if (id == null || id.isEmpty) {
                         return NotFoundPage(location: state.uri.toString());
                       }
+
                       final extra = state.extra;
                       return MenuDetailPage(
                         menuId: id,

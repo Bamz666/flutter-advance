@@ -23,12 +23,12 @@ class FakeMenuRepository implements MenuRepository {
     String? deskripsi,
   }) {
     return Future.value(
-      Failed(const UnknownFailure('Tidak didukung oleh fake.')),
+      const Failed(UnknownFailure('Tidak didukung oleh fake.')),
     );
   }
 
   @override
-  Future<Result<void>> deleteMenu(int id) {
+  Future<Result<void>> deleteMenu(String id) {
     return Future.value(const Success<void>(null));
   }
 }

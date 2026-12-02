@@ -14,7 +14,7 @@ class MenuDetailPage extends ConsumerWidget {
   const MenuDetailPage({required this.menuId, this.menuAwal, super.key});
 
   /// Dari path parameter: identitas halaman, ada pada deep link.
-  final int menuId;
+  final String menuId;
 
   /// Dari extra: hanya pelengkap, tidak ada pada deep link.
   final Menu? menuAwal;

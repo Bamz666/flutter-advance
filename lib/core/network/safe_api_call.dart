@@ -12,12 +12,12 @@ Future<Result<T>> safeApiCall<T>(Future<T> Function() aksi) async {
   } on DioException catch (error) {
     return Failed(mapDioException(error));
   } on SocketException {
-    return Failed(const NetworkFailure());
+    return const Failed(NetworkFailure());
   } on FormatException {
-    return Failed(const ParsingFailure());
+    return const Failed(ParsingFailure());
   } on TypeError {
-    return Failed(const ParsingFailure());
+    return const Failed(ParsingFailure());
   } on Exception {
-    return Failed(const UnknownFailure());
+    return const Failed(UnknownFailure());
   }
 }

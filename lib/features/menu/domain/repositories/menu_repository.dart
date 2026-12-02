@@ -12,5 +12,5 @@ abstract interface class MenuRepository {
     String? deskripsi,
   });
 
-  Future<Result<void>> deleteMenu(int id);
+  Future<Result<void>> deleteMenu(String id);
 }
