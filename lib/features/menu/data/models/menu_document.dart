@@ -9,9 +9,10 @@ class MenuDocument {
     required this.kategori,
     required this.status,
     this.deskripsi,
+    this.terjual = 0,
+    this.dibuatPada,
   });
 
-  /// Membaca dokumen Firestore menjadi DTO.
   factory MenuDocument.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
     SnapshotOptions? options,
@@ -26,6 +27,9 @@ class MenuDocument {
       deskripsi: data['deskripsi'] as String?,
       kategori: data['kategori'] as String,
       status: data['status'] as String,
+      terjual: (data['terjual'] as num?)?.toInt() ?? 0,
+      // Bernilai null sesaat setelah dibuat, sebelum server mengisi waktunya.
+      dibuatPada: (data['dibuatPada'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -35,9 +39,10 @@ class MenuDocument {
   final String? deskripsi;
   final String kategori;
   final String status;
+  final int terjual;
+  final DateTime? dibuatPada;
 
-  /// Menulis DTO menjadi map Firestore. Id tidak ikut disimpan
-  /// karena sudah menjadi id dokumen.
+  /// Dipakai saat MEMBUAT dokumen baru.
   Map<String, Object?> toFirestore() {
     return {
       'nama': nama,
@@ -45,6 +50,8 @@ class MenuDocument {
       if (deskripsi != null) 'deskripsi': deskripsi,
       'kategori': kategori,
       'status': status,
+      'terjual': terjual,
+      'dibuatPada': FieldValue.serverTimestamp(),
     };
   }
 
@@ -56,6 +63,8 @@ class MenuDocument {
       deskripsi: deskripsi,
       kategori: kategori,
       status: status,
+      terjual: terjual,
+      dibuatPada: dibuatPada,
     );
   }
 
@@ -67,6 +76,8 @@ class MenuDocument {
       deskripsi: deskripsi,
       kategori: _urai(KategoriMenu.values, kategori),
       status: _urai(StatusMenu.values, status),
+      terjual: terjual,
+      dibuatPada: dibuatPada,
     );
   }
 }

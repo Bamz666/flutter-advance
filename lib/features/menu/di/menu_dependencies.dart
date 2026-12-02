@@ -11,6 +11,10 @@ import 'package:eatik_app/features/menu/domain/repositories/menu_repository.dart
 import 'package:eatik_app/features/menu/domain/usecases/add_menu.dart';
 import 'package:eatik_app/features/menu/domain/usecases/delete_menu.dart';
 import 'package:eatik_app/features/menu/domain/usecases/get_menus.dart';
+import 'package:eatik_app/features/menu/domain/usecases/record_sale.dart';
+import 'package:eatik_app/features/menu/domain/usecases/set_all_menu_status.dart';
+import 'package:eatik_app/features/menu/domain/usecases/toggle_menu_status.dart';
+import 'package:eatik_app/features/menu/domain/usecases/watch_menus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Composition root fitur Menu.
@@ -40,8 +44,13 @@ final menuRepositoryProvider = Provider<MenuRepository>((ref) {
   return MenuFirestoreRepository(ref.watch(menuFirestoreDataSourceProvider));
 });
 
+// --- Use case.
 final getMenusProvider = Provider<GetMenus>((ref) {
   return GetMenus(ref.watch(menuRepositoryProvider));
+});
+
+final watchMenusProvider = Provider<WatchMenus>((ref) {
+  return WatchMenus(ref.watch(menuRepositoryProvider));
 });
 
 final addMenuProvider = Provider<AddMenu>((ref) {
@@ -50,4 +59,16 @@ final addMenuProvider = Provider<AddMenu>((ref) {
 
 final deleteMenuProvider = Provider<DeleteMenu>((ref) {
   return DeleteMenu(ref.watch(menuRepositoryProvider));
+});
+
+final toggleMenuStatusProvider = Provider<ToggleMenuStatus>((ref) {
+  return ToggleMenuStatus(ref.watch(menuRepositoryProvider));
+});
+
+final setAllMenuStatusProvider = Provider<SetAllMenuStatus>((ref) {
+  return SetAllMenuStatus(ref.watch(menuRepositoryProvider));
+});
+
+final recordSaleProvider = Provider<RecordSale>((ref) {
+  return RecordSale(ref.watch(menuRepositoryProvider));
 });

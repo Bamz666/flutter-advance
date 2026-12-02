@@ -2,26 +2,30 @@ import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/features/menu/di/menu_dependencies.dart';
 import 'package:eatik_app/features/menu/domain/entities/menu.dart';
+import 'package:eatik_app/features/menu/presentation/providers/menu_batas_provider.dart';
 import 'package:eatik_app/features/menu/presentation/providers/menu_filter_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MenuListNotifier extends AsyncNotifier<List<Menu>> {
+class MenuListNotifier extends StreamNotifier<List<Menu>> {
   @override
-  Future<List<Menu>> build() async {
+  Stream<List<Menu>> build() {
     final filter = ref.watch(menuFilterProvider);
-    final getMenus = ref.watch(getMenusProvider);
+    final batas = ref.watch(menuBatasProvider);
+    final watchMenus = ref.watch(watchMenusProvider);
 
-    final hasil = await getMenus(
+    return watchMenus(
       nama: filter.kataKunci,
       kategori: filter.kategori,
+      batas: batas,
+    ).map(
+      (hasil) => switch (hasil) {
+        Success(:final data) => data,
+        Failed(:final failure) => throw failure,
+      },
     );
-
-    return switch (hasil) {
-      Success(:final data) => data,
-      Failed(:final failure) => throw failure,
-    };
   }
 
+  /// Memulai ulang listener, misalnya setelah error.
   Future<void> muatUlang() async {
     ref.invalidateSelf();
     try {
@@ -31,7 +35,8 @@ class MenuListNotifier extends AsyncNotifier<List<Menu>> {
     }
   }
 
-  /// Mengembalikan null bila berhasil, atau Failure bila gagal.
+  // Setelah aksi berhasil, daftar diperbarui otomatis oleh listener realtime.
+
   Future<Failure?> tambah({
     required String nama,
     required double harga,
@@ -46,27 +51,34 @@ class MenuListNotifier extends AsyncNotifier<List<Menu>> {
       status: status,
       deskripsi: deskripsi,
     );
-    return _setelahAksi(hasil);
+    return _gagal(hasil);
   }
 
   Future<Failure?> hapus(String id) async {
-    final hasil = await ref.read(deleteMenuProvider)(id);
-    return _setelahAksi(hasil);
+    return _gagal(await ref.read(deleteMenuProvider)(id));
   }
 
-  /// Bila aksi berhasil, daftar dimuat ulang dari server.
-  Failure? _setelahAksi<T>(Result<T> hasil) {
-    switch (hasil) {
-      case Success():
-        if (ref.mounted) ref.invalidateSelf();
-        return null;
-      case Failed(:final failure):
-        return failure;
-    }
+  Future<Failure?> ubahStatus(String id) async {
+    return _gagal(await ref.read(toggleMenuStatusProvider)(id));
+  }
+
+  Future<Failure?> tandaiSemua(StatusMenu status) async {
+    return _gagal(await ref.read(setAllMenuStatusProvider)(status));
+  }
+
+  Future<Failure?> catatPenjualan(String id) async {
+    return _gagal(await ref.read(recordSaleProvider)(id));
+  }
+
+  Failure? _gagal<T>(Result<T> hasil) {
+    return switch (hasil) {
+      Success() => null,
+      Failed(:final failure) => failure,
+    };
   }
 }
 
 final menuListProvider =
-    AsyncNotifierProvider.autoDispose<MenuListNotifier, List<Menu>>(
+    StreamNotifierProvider.autoDispose<MenuListNotifier, List<Menu>>(
       MenuListNotifier.new,
     );

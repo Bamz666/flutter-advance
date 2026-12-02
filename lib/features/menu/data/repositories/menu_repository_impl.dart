@@ -1,3 +1,4 @@
+import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/core/network/safe_api_call.dart';
 import 'package:eatik_app/features/menu/data/datasources/menu_remote_data_source.dart';
@@ -44,5 +45,30 @@ class MenuRepositoryImpl implements MenuRepository {
   @override
   Future<Result<void>> deleteMenu(String id) {
     return safeApiCall(() => _remoteDataSource.deleteMenu(id));
+  }
+
+  @override
+  Stream<Result<List<Menu>>> watchMenus({
+    String? nama,
+    KategoriMenu? kategori,
+    int batas = 20,
+  }) {
+    // REST tidak realtime: hasil dikirim satu kali.
+    return Stream.fromFuture(getMenus(nama: nama, kategori: kategori));
+  }
+
+  @override
+  Future<Result<void>> toggleStatus(String id) => _tidakDidukung();
+
+  @override
+  Future<Result<void>> setAllStatus(StatusMenu status) => _tidakDidukung();
+
+  @override
+  Future<Result<void>> recordSale(String id) => _tidakDidukung();
+
+  Future<Result<void>> _tidakDidukung() async {
+    return Failed(
+      const UnknownFailure('Fitur ini hanya tersedia di Firestore.'),
+    );
   }
 }

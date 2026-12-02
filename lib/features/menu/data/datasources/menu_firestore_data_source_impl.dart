@@ -8,7 +8,6 @@ class MenuFirestoreDataSourceImpl implements MenuFirestoreDataSource {
   final FirebaseFirestore _firestore;
   final String? _uid;
 
-  /// Koleksi bertipe: users/{uid}/menus.
   CollectionReference<MenuDocument> get _menus {
     final uid = _uid;
     if (uid == null) {
@@ -29,15 +28,30 @@ class MenuFirestoreDataSourceImpl implements MenuFirestoreDataSource {
         );
   }
 
-  @override
-  Future<List<MenuDocument>> fetchMenus({String? kategori}) async {
+  Query<MenuDocument> _query(String? kategori) {
     Query<MenuDocument> query = _menus;
     if (kategori != null) {
       query = query.where('kategori', isEqualTo: kategori);
     }
+    return query.orderBy('nama');
+  }
 
-    final snapshot = await query.orderBy('nama').get();
+  @override
+  Future<List<MenuDocument>> fetchMenus({String? kategori}) async {
+    final snapshot = await _query(kategori).get();
     return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  /// Realtime: setiap perubahan pada query ini dikirim sebagai event baru.
+  @override
+  Stream<List<MenuDocument>> watchMenus({
+    String? kategori,
+    required int batas,
+  }) async* {
+    yield* _query(kategori)
+        .limit(batas)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
   }
 
   @override
@@ -49,5 +63,44 @@ class MenuFirestoreDataSourceImpl implements MenuFirestoreDataSource {
   @override
   Future<void> deleteMenu(String id) async {
     await _menus.doc(id).delete();
+  }
+
+  /// Transaction: membaca status tersimpan, lalu menulis kebalikannya.
+  @override
+  Future<void> toggleStatus(String id) async {
+    final dokumen = _menus.doc(id);
+
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(dokumen);
+      final menu = snapshot.data();
+      if (menu == null) {
+        throw FirebaseException(
+          plugin: 'eatik',
+          code: 'not-found',
+          message: 'Menu tidak ditemukan.',
+        );
+      }
+
+      final baru = menu.status == 'habis' ? 'tersedia' : 'habis';
+      transaction.update(dokumen, {'status': baru});
+    });
+  }
+
+  /// WriteBatch: semua perubahan berhasil bersama, atau gagal bersama.
+  @override
+  Future<void> setAllStatus(String status) async {
+    final snapshot = await _menus.get();
+    final batch = _firestore.batch();
+
+    for (final doc in snapshot.docs) {
+      batch.update(doc.reference, {'status': status});
+    }
+    await batch.commit();
+  }
+
+  /// increment: penambahan atomik di server.
+  @override
+  Future<void> recordSale(String id) async {
+    await _menus.doc(id).update({'terjual': FieldValue.increment(1)});
   }
 }

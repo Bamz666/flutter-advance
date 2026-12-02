@@ -6,6 +6,7 @@ import 'package:eatik_app/core/widgets/state_message.dart';
 import 'package:eatik_app/features/menu/domain/entities/menu.dart';
 import 'package:eatik_app/features/menu/presentation/menu_labels.dart';
 import 'package:eatik_app/features/menu/presentation/providers/favorit_menu_provider.dart';
+import 'package:eatik_app/features/menu/presentation/providers/menu_batas_provider.dart';
 import 'package:eatik_app/features/menu/presentation/providers/menu_filter_provider.dart';
 import 'package:eatik_app/features/menu/presentation/providers/menu_list_provider.dart';
 import 'package:eatik_app/features/menu/presentation/widgets/antrian_chip.dart';
@@ -54,6 +55,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   @override
   Widget build(BuildContext context) {
     final menus = ref.watch(menuListProvider);
+    final batas = ref.watch(menuBatasProvider);
 
     ref.listen(favoritMenuProvider, (previous, next) {
       final bertambah = next.length > (previous?.length ?? 0);
@@ -72,7 +74,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Menu Eatik'),
-        actions: const [AntrianChip()],
+        actions: const [AntrianChip(), _AksiMassal()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () =>
@@ -113,25 +115,40 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                   message: 'Coba kata kunci atau kategori lain.',
                 ),
                 onRetry: () => ref.invalidate(menuListProvider),
-                builder: (daftar) => ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                  itemCount: daftar.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final menu = daftar[index];
-                    return MenuCard(
-                      menu: menu,
-                      onTap: () => unawaited(
-                        context.pushNamed<void>(
-                          AppRoute.menuDetail,
-                          pathParameters: {'id': menu.id.toString()},
-                          extra: menu,
+                builder: (daftar) {
+                  // Bila jumlah data mencapai batas, kemungkinan masih ada data berikutnya.
+                  final adaLagi = daftar.length >= batas;
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                    itemCount: daftar.length + (adaLagi ? 1 : 0),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      if (index == daftar.length) {
+                        return Center(
+                          child: TextButton(
+                            onPressed: () =>
+                                ref.read(menuBatasProvider.notifier).tambah(),
+                            child: const Text('Muat lebih banyak'),
+                          ),
+                        );
+                      }
+
+                      final menu = daftar[index];
+                      return MenuCard(
+                        menu: menu,
+                        onTap: () => unawaited(
+                          context.pushNamed<void>(
+                            AppRoute.menuDetail,
+                            pathParameters: {'id': menu.id},
+                            extra: menu,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ),
@@ -168,6 +185,47 @@ class _KategoriChips extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Aksi massal memakai WriteBatch: semua menu berubah bersamaan.
+class _AksiMassal extends ConsumerWidget {
+  const _AksiMassal();
+
+  Future<void> _terapkan(
+    BuildContext context,
+    WidgetRef ref,
+    StatusMenu status,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(menuListProvider.notifier)
+        .tandaiSemua(status);
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(failure?.message ?? 'Status semua menu diperbarui'),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<StatusMenu>(
+      tooltip: 'Aksi massal',
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (status) => unawaited(_terapkan(context, ref, status)),
+      itemBuilder: (context) => const [
+        PopupMenuItem(
+          value: StatusMenu.tersedia,
+          child: Text('Tandai semua tersedia'),
+        ),
+        PopupMenuItem(
+          value: StatusMenu.habis,
+          child: Text('Tandai semua habis'),
+        ),
+      ],
     );
   }
 }

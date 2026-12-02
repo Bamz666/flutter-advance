@@ -13,6 +13,8 @@ class Menu extends Equatable {
     required this.status,
     this.deskripsi,
     this.foto,
+    this.terjual = 0,
+    this.dibuatPada,
   });
 
   final String id;
@@ -22,6 +24,8 @@ class Menu extends Equatable {
   final KategoriMenu kategori;
   final String? foto;
   final StatusMenu status;
+  final int terjual;
+  final DateTime? dibuatPada;
 
   bool get tersedia => status == StatusMenu.tersedia;
 
@@ -34,5 +38,7 @@ class Menu extends Equatable {
     kategori,
     foto,
     status,
+    terjual,
+    dibuatPada,
   ];
 }
