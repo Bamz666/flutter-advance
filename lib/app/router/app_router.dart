@@ -1,6 +1,7 @@
 import 'package:eatik_app/app/router/main_shell.dart';
 import 'package:eatik_app/app/router/not_found_page.dart';
 import 'package:eatik_app/app/router/splash_page.dart';
+import 'package:eatik_app/core/di/firebase_dependencies.dart';
 import 'package:eatik_app/core/router/app_routes.dart';
 import 'package:eatik_app/features/auth/presentation/pages/auth_page.dart';
 import 'package:eatik_app/features/auth/presentation/pages/profil_page.dart';
@@ -10,6 +11,7 @@ import 'package:eatik_app/features/menu/presentation/pages/favorit_page.dart';
 import 'package:eatik_app/features/menu/presentation/pages/menu_detail_page.dart';
 import 'package:eatik_app/features/menu/presentation/pages/menu_form_page.dart';
 import 'package:eatik_app/features/menu/presentation/pages/menu_page.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,12 @@ import 'package:go_router/go_router.dart';
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final analytics = ref.watch(firebaseAnalyticsProvider);
+
+  // Setiap Navigator membutuhkan instance observer sendiri.
+  NavigatorObserver observer() =>
+      FirebaseAnalyticsObserver(analytics: analytics);
+
   // Memberi sinyal pada GoRouter setiap kali status login berubah,
   // sehingga redirect dievaluasi ulang.
   final refresh = ValueNotifier<int>(0);
@@ -27,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppPath.menu,
     refreshListenable: refresh,
+    observers: [observer()],
     redirect: (context, state) => _redirect(ref, state),
     errorBuilder: (context, state) {
       return NotFoundPage(location: state.uri.toString());
@@ -49,6 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         branches: [
           StatefulShellBranch(
+            observers: [observer()],
             routes: [
               GoRoute(
                 path: AppPath.menu,
@@ -87,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [observer()],
             routes: [
               GoRoute(
                 path: AppPath.favorit,
@@ -96,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [observer()],
             routes: [
               GoRoute(
                 path: AppPath.profil,
