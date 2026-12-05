@@ -7,6 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Pekerjaan yang dijalankan sejak aplikasi dibuka, di luar tampilan.
 final appBootProvider = Provider<void>((ref) {
+  // Kaitkan id pengguna (bukan email atau nama) pada data monitoring.
+  final monitor = ref.watch(appMonitorProvider);
+  ref.listen(authStateProvider, (previous, next) {
+    unawaited(monitor.setUser(next.value?.uid));
+  }, fireImmediately: true);
+
   final sudahMasuk = ref.watch(
     authStateProvider.select((state) => state.value != null),
   );
@@ -15,8 +21,6 @@ final appBootProvider = Provider<void>((ref) {
   final notifikasi = ref.watch(notificationServiceProvider);
   final router = ref.watch(routerProvider);
 
-  // Ketukan notifikasi membawa alamat; router yang berpindah halaman.
-  // Guard login pada router tetap berlaku.
   unawaited(notifikasi.mulai(onBuka: (lokasi) => router.go(lokasi)));
 
   ref.onDispose(notifikasi.berhenti);

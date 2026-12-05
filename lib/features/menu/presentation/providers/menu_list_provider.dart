@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:eatik_app/core/di/firebase_dependencies.dart';
 import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/features/menu/di/menu_dependencies.dart';
@@ -25,7 +28,6 @@ class MenuListNotifier extends StreamNotifier<List<Menu>> {
     );
   }
 
-  /// Memulai ulang listener, misalnya setelah error.
   Future<void> muatUlang() async {
     ref.invalidateSelf();
     try {
@@ -34,8 +36,6 @@ class MenuListNotifier extends StreamNotifier<List<Menu>> {
       // Kegagalan sudah tercermin pada state (AsyncError).
     }
   }
-
-  // Setelah aksi berhasil, daftar diperbarui otomatis oleh listener realtime.
 
   Future<Failure?> tambah({
     required String nama,
@@ -51,30 +51,50 @@ class MenuListNotifier extends StreamNotifier<List<Menu>> {
       status: status,
       deskripsi: deskripsi,
     );
-    return _gagal(hasil);
+    return _selesai(hasil, 'tambah_menu', {'kategori': kategori.name});
   }
 
   Future<Failure?> hapus(String id) async {
-    return _gagal(await ref.read(deleteMenuProvider)(id));
+    final hasil = await ref.read(deleteMenuProvider)(id);
+    return _selesai(hasil, 'hapus_menu');
   }
 
   Future<Failure?> ubahStatus(String id) async {
-    return _gagal(await ref.read(toggleMenuStatusProvider)(id));
+    final hasil = await ref.read(toggleMenuStatusProvider)(id);
+    return _selesai(hasil, 'ubah_status_menu');
   }
 
   Future<Failure?> tandaiSemua(StatusMenu status) async {
-    return _gagal(await ref.read(setAllMenuStatusProvider)(status));
+    final hasil = await ref.read(setAllMenuStatusProvider)(status);
+    return _selesai(hasil, 'tandai_semua_menu', {'status': status.name});
   }
 
   Future<Failure?> catatPenjualan(String id) async {
-    return _gagal(await ref.read(recordSaleProvider)(id));
+    final hasil = await ref.read(recordSaleProvider)(id);
+    return _selesai(hasil, 'catat_penjualan');
   }
 
-  Failure? _gagal<T>(Result<T> hasil) {
-    return switch (hasil) {
-      Success() => null,
-      Failed(:final failure) => failure,
-    };
+  /// Mencatat event bila berhasil, atau jejak log bila gagal.
+  Failure? _selesai<T>(
+    Result<T> hasil,
+    String event, [
+    Map<String, Object>? parameter,
+  ]) {
+    switch (hasil) {
+      case Success():
+        if (ref.mounted) {
+          unawaited(
+            ref.read(appMonitorProvider).logEvent(event, parameter: parameter),
+          );
+        }
+        return null;
+      case Failed(:final failure):
+        if (ref.mounted) {
+          final pesan = failure.message;
+          unawaited(ref.read(appMonitorProvider).catat('Gagal $event: $pesan'));
+        }
+        return failure;
+    }
   }
 }
 

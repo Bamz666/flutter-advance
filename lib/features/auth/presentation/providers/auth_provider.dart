@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:eatik_app/core/di/firebase_dependencies.dart';
 import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/features/auth/di/auth_dependencies.dart';
@@ -28,7 +31,7 @@ class AuthController extends Notifier<void> {
       email: email,
       password: password,
     );
-    return _gagal(hasil);
+    return _selesai(hasil, 'login');
   }
 
   Future<Failure?> daftar({
@@ -46,7 +49,24 @@ class AuthController extends Notifier<void> {
     if (hasil case Success()) {
       await ref.read(sendEmailVerificationProvider)();
     }
-    return _gagal(hasil);
+    return _selesai(hasil, 'sign_up');
+  }
+
+  /// Mencatat event bila berhasil, atau jejak log bila gagal.
+  Failure? _selesai<T>(Result<T> hasil, String event) {
+    switch (hasil) {
+      case Success():
+        unawaited(
+          ref
+              .read(appMonitorProvider)
+              .logEvent(event, parameter: {'method': 'email'}),
+        );
+        return null;
+      case Failed(:final failure):
+        final pesan = failure.message;
+        unawaited(ref.read(appMonitorProvider).catat('Gagal $event: $pesan'));
+        return failure;
+    }
   }
 
   Future<Failure?> kirimReset(String email) async {
