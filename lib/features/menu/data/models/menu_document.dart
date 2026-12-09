@@ -11,6 +11,7 @@ class MenuDocument {
     this.deskripsi,
     this.terjual = 0,
     this.dibuatPada,
+    this.diperbaruiPada,
   });
 
   factory MenuDocument.fromFirestore(
@@ -28,8 +29,8 @@ class MenuDocument {
       kategori: data['kategori'] as String,
       status: data['status'] as String,
       terjual: (data['terjual'] as num?)?.toInt() ?? 0,
-      // Bernilai null sesaat setelah dibuat, sebelum server mengisi waktunya.
       dibuatPada: (data['dibuatPada'] as Timestamp?)?.toDate(),
+      diperbaruiPada: (data['diperbaruiPada'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -41,6 +42,7 @@ class MenuDocument {
   final String status;
   final int terjual;
   final DateTime? dibuatPada;
+  final DateTime? diperbaruiPada;
 
   /// Dipakai saat MEMBUAT dokumen baru.
   Map<String, Object?> toFirestore() {
@@ -52,6 +54,7 @@ class MenuDocument {
       'status': status,
       'terjual': terjual,
       'dibuatPada': FieldValue.serverTimestamp(),
+      'diperbaruiPada': FieldValue.serverTimestamp(),
     };
   }
 
@@ -65,6 +68,7 @@ class MenuDocument {
       status: status,
       terjual: terjual,
       dibuatPada: dibuatPada,
+      diperbaruiPada: diperbaruiPada,
     );
   }
 

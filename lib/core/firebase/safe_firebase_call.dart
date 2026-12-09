@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:eatik_app/core/error/failure.dart';
 import 'package:eatik_app/core/error/result.dart';
@@ -36,6 +37,9 @@ Failure mapFirebaseException(FirebaseException error) {
 /// Mengubah error apa pun menjadi Failure.
 Failure petakanError(Object error) {
   if (error is FirebaseException) return mapFirebaseException(error);
+  if (error is SocketException || error is TimeoutException) {
+    return const NetworkFailure();
+  }
   if (error is FormatException || error is TypeError) {
     return const ParsingFailure();
   }

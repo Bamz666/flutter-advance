@@ -7,6 +7,7 @@ import 'package:eatik_app/features/menu/di/menu_dependencies.dart';
 import 'package:eatik_app/features/menu/domain/entities/menu.dart';
 import 'package:eatik_app/features/menu/presentation/providers/menu_batas_provider.dart';
 import 'package:eatik_app/features/menu/presentation/providers/menu_filter_provider.dart';
+import 'package:eatik_app/features/menu/presentation/providers/sync_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class MenuListNotifier extends StreamNotifier<List<Menu>> {
@@ -28,13 +29,9 @@ class MenuListNotifier extends StreamNotifier<List<Menu>> {
     );
   }
 
+  /// Tarik-untuk-memuat: menyinkronkan data lokal dengan server.
   Future<void> muatUlang() async {
-    ref.invalidateSelf();
-    try {
-      await future;
-    } on Object {
-      // Kegagalan sudah tercermin pada state (AsyncError).
-    }
+    await ref.read(syncProvider.notifier).sinkronkan();
   }
 
   Future<Failure?> tambah({

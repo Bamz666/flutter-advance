@@ -17,6 +17,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // Database lokal kita (Drift) menjadi satu-satunya cache.
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: false,
+  );
+
   _pasangPenangkapError();
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
