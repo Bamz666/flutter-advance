@@ -82,6 +82,14 @@ class MenuCard extends ConsumerWidget {
                               ),
                             ),
                           ],
+                          if (menu.tertunda) ...[
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 16,
+                              color: scheme.outline,
+                            ),
+                          ],
                         ],
                       ),
                     ],

@@ -98,9 +98,64 @@ class MenuFirestoreDataSourceImpl implements MenuFirestoreDataSource {
     await batch.commit();
   }
 
-  /// increment: penambahan atomik di server.
+  /// increment atomik, sekaligus memperbarui penanda waktu.
   @override
   Future<void> recordSale(String id) async {
-    await _menus.doc(id).update({'terjual': FieldValue.increment(1)});
+    await _menus.doc(id).update({
+      'terjual': FieldValue.increment(1),
+      'diperbaruiPada': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> setMenu(MenuDocument menu) async {
+    await _menus.doc(menu.id).set(menu);
+  }
+
+  /// Referensi dokumen tanpa converter, agar field mentah mudah dibaca.
+  DocumentReference<Map<String, dynamic>> _dokumenMentah(String id) {
+    final uid = _uid;
+    if (uid == null) {
+      throw FirebaseException(
+        plugin: 'eatik',
+        code: 'unauthenticated',
+        message: 'Pengguna belum masuk.',
+      );
+    }
+    return _firestore.collection('users').doc(uid).collection('menus').doc(id);
+  }
+
+  /// Transaction: membaca versi server, lalu memutuskan pemenang konflik.
+  @override
+  Future<HasilPush> pushStatus({
+    required String id,
+    required String status,
+    required int dasarMs,
+    required int lokalMs,
+  }) async {
+    final dokumen = _dokumenMentah(id);
+
+    return _firestore.runTransaction<HasilPush>((transaction) async {
+      final snapshot = await transaction.get(dokumen);
+      final data = snapshot.data();
+      if (data == null) return HasilPush.dihapusRemote;
+
+      final remoteMs =
+          (data['diperbaruiPada'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+
+      // Server berubah sejak terakhir kali kita menariknya.
+      final adaKonflik = remoteMs > dasarMs;
+
+      // Last-write-wins: bila server lebih baru, perubahan lokal dibuang.
+      if (adaKonflik && remoteMs >= lokalMs) return HasilPush.remoteMenang;
+
+      // Hanya field status yang dikirim, sehingga field lain
+      // (misalnya harga) yang diubah di server tetap aman.
+      transaction.update(dokumen, {
+        'status': status,
+        'diperbaruiPada': FieldValue.serverTimestamp(),
+      });
+      return adaKonflik ? HasilPush.lokalMenang : HasilPush.diterapkan;
+    });
   }
 }

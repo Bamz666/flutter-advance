@@ -11,6 +11,7 @@ import 'package:eatik_app/features/menu/presentation/providers/menu_filter_provi
 import 'package:eatik_app/features/menu/presentation/providers/menu_list_provider.dart';
 import 'package:eatik_app/features/menu/presentation/widgets/antrian_chip.dart';
 import 'package:eatik_app/features/menu/presentation/widgets/menu_card.dart';
+import 'package:eatik_app/features/menu/presentation/widgets/sync_status_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -101,6 +102,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
             ),
           ),
           const _KategoriChips(),
+          const SyncStatusBanner(),
           if (menus.isLoading && menus.hasValue)
             const LinearProgressIndicator(minHeight: 2),
           Expanded(
