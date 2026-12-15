@@ -10,6 +10,20 @@ class SyncStatusBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Memberi tahu pengguna bila konflik data diselesaikan saat sinkronisasi.
+    ref.listen(syncProvider, (previous, next) {
+      final konflik = next.terakhir?.konflik ?? 0;
+      if (konflik > 0 && previous?.terakhir != next.terakhir) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '$konflik konflik data diselesaikan (versi terbaru menang).',
+            ),
+          ),
+        );
+      }
+    });
+
     final scheme = Theme.of(context).colorScheme;
     final online = ref.watch(isOnlineProvider).value ?? true;
     final sync = ref.watch(syncProvider);

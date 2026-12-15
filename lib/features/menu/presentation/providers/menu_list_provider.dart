@@ -83,6 +83,11 @@ class MenuListNotifier extends StreamNotifier<List<Menu>> {
           unawaited(
             ref.read(appMonitorProvider).logEvent(event, parameter: parameter),
           );
+          // Perubahan sudah tersimpan lokal; kirim ke server bila online.
+          // (catat_penjualan sudah langsung ke server dan menarik datanya sendiri.)
+          if (event != 'catat_penjualan') {
+            unawaited(ref.read(syncProvider.notifier).sinkronkan());
+          }
         }
         return null;
       case Failed(:final failure):

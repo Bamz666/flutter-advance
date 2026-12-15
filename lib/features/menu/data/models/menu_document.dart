@@ -72,7 +72,7 @@ class MenuDocument {
     );
   }
 
-  Menu toEntity() {
+  Menu toEntity({bool tertunda = false}) {
     return Menu(
       id: id,
       nama: nama,
@@ -82,6 +82,7 @@ class MenuDocument {
       status: _urai(StatusMenu.values, status),
       terjual: terjual,
       dibuatPada: dibuatPada,
+      tertunda: tertunda,
     );
   }
 }

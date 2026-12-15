@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:eatik_app/core/di/offline_dependencies.dart';
 import 'package:eatik_app/core/error/result.dart';
 import 'package:eatik_app/features/menu/di/menu_dependencies.dart';
@@ -17,8 +20,16 @@ class SyncState extends Equatable {
 }
 
 class SyncNotifier extends Notifier<SyncState> {
+  static const _maksPercobaan = 5;
+
+  Timer? _ulang;
+  int _percobaan = 0;
+
   @override
-  SyncState build() => const SyncState();
+  SyncState build() {
+    ref.onDispose(() => _ulang?.cancel());
+    return const SyncState();
+  }
 
   Future<void> sinkronkan() async {
     if (state.sedangSinkron) return;
@@ -27,15 +38,33 @@ class SyncNotifier extends Notifier<SyncState> {
     final online = ref.read(isOnlineProvider).value ?? true;
     if (!online) return;
 
+    _ulang?.cancel();
     state = SyncState(sedangSinkron: true, terakhir: state.terakhir);
 
     final hasil = await ref.read(syncMenusProvider)();
     if (!ref.mounted) return;
 
-    state = switch (hasil) {
-      Success(:final data) => SyncState(terakhir: data),
-      Failed(:final failure) => SyncState(pesanError: failure.message),
-    };
+    switch (hasil) {
+      case Success(:final data):
+        state = SyncState(terakhir: data);
+        if (data.gagal > 0) {
+          _jadwalkanUlang();
+        } else {
+          _percobaan = 0;
+        }
+      case Failed(:final failure):
+        state = SyncState(pesanError: failure.message);
+        _jadwalkanUlang();
+    }
+  }
+
+  /// Exponential backoff: 5, 10, 20, 40, lalu 60 detik.
+  void _jadwalkanUlang() {
+    if (_percobaan >= _maksPercobaan) return;
+
+    final detik = math.min(5 * (1 << _percobaan), 60);
+    _percobaan++;
+    _ulang = Timer(Duration(seconds: detik), () => unawaited(sinkronkan()));
   }
 }
 

@@ -87,6 +87,125 @@ class MenuLocalDataSource {
     });
   }
 
+  Future<MenuRow?> ambilById(String id) {
+    return (_db.select(_db.menuTable)
+          ..where((t) => t.ownerUid.equals(_pemilik) & t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  /// Baris yang punya perubahan lokal yang belum terkirim.
+  Future<List<MenuRow>> ambilTertunda() {
+    return (_db.select(_db.menuTable)..where(
+          (t) =>
+              t.ownerUid.equals(_pemilik) &
+              t.statusSinkron.equals(StatusSinkron.synced).not(),
+        ))
+        .get();
+  }
+
+  Stream<int> watchJumlahTertunda() {
+    return (_db.select(_db.menuTable)..where(
+          (t) =>
+              t.ownerUid.equals(_pemilik) &
+              t.statusSinkron.equals(StatusSinkron.synced).not(),
+        ))
+        .watch()
+        .map((baris) => baris.length);
+  }
+
+  /// Menyimpan menu baru buatan lokal. Id sudah dibuat di perangkat.
+  Future<void> simpanBaru(MenuDocument doc) async {
+    final sekarang = DateTime.now().millisecondsSinceEpoch;
+
+    await _db
+        .into(_db.menuTable)
+        .insert(
+          MenuTableCompanion(
+            ownerUid: Value(_pemilik),
+            id: Value(doc.id),
+            nama: Value(doc.nama),
+            harga: Value(doc.harga),
+            deskripsi: Value(doc.deskripsi),
+            kategori: Value(doc.kategori),
+            status: Value(doc.status),
+            dibuatPada: Value(sekarang),
+            statusSinkron: const Value(StatusSinkron.pendingCreate),
+            dimodifikasiLokal: Value(sekarang),
+          ),
+        );
+  }
+
+  Future<void> ubahStatus(String id, String statusBaru) async {
+    final baris = await ambilById(id);
+    if (baris == null) return;
+    await _tulisStatus(baris, statusBaru);
+  }
+
+  Future<void> ubahStatusSemua(String statusBaru) async {
+    await _db.transaction(() async {
+      for (final baris in await getMenus()) {
+        await _tulisStatus(baris, statusBaru);
+      }
+    });
+  }
+
+  Future<void> _tulisStatus(MenuRow baris, String statusBaru) async {
+    if (baris.status == statusBaru) return;
+
+    // Menu yang belum pernah dikirim tetap berstatus pending_create.
+    final sinkron = baris.statusSinkron == StatusSinkron.pendingCreate
+        ? StatusSinkron.pendingCreate
+        : StatusSinkron.pendingUpdate;
+
+    await (_db.update(_db.menuTable)..where(
+          (t) => t.ownerUid.equals(baris.ownerUid) & t.id.equals(baris.id),
+        ))
+        .write(
+          MenuTableCompanion(
+            status: Value(statusBaru),
+            statusSinkron: Value(sinkron),
+            dimodifikasiLokal: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+  }
+
+  Future<void> tandaiTerhapus(String id) async {
+    final baris = await ambilById(id);
+    if (baris == null) return;
+
+    // Belum pernah ada di server: cukup dibuang.
+    if (baris.statusSinkron == StatusSinkron.pendingCreate) {
+      await hapusPermanen(id);
+      return;
+    }
+
+    await (_db.update(
+      _db.menuTable,
+    )..where((t) => t.ownerUid.equals(_pemilik) & t.id.equals(id))).write(
+      MenuTableCompanion(
+        statusSinkron: const Value(StatusSinkron.pendingDelete),
+        dimodifikasiLokal: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+  }
+
+  Future<void> hapusPermanen(String id) async {
+    await (_db.delete(
+      _db.menuTable,
+    )..where((t) => t.ownerUid.equals(_pemilik) & t.id.equals(id))).go();
+  }
+
+  Future<void> tandaiSinkron(String id) async {
+    await (_db.update(
+      _db.menuTable,
+    )..where((t) => t.ownerUid.equals(_pemilik) & t.id.equals(id))).write(
+      const MenuTableCompanion(
+        statusSinkron: Value(StatusSinkron.synced),
+        dimodifikasiLokal: Value<int?>(null),
+      ),
+    );
+  }
+
   MenuTableCompanion _keCompanion(String pemilik, MenuDocument doc) {
     return MenuTableCompanion(
       ownerUid: Value(pemilik),
